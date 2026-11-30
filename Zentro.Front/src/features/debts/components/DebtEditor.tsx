@@ -143,8 +143,8 @@ export default function DebtEditor({
                 </select>
               </label>
               <p className="form-note full">
-                El tipo sirve para identificarla y no cambia los importes ni los
-                cálculos.
+                El calendario financiero solo incluye las cuotas de deudas
+                reales.
               </p>
               <label className="full">
                 Día de cobro de cada mes

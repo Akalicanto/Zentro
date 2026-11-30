@@ -219,3 +219,50 @@ export function deleteDebtItem(profile: Profile, id: string): Profile {
   validateProfile(next);
   return next;
 }
+
+export function finishDebtItem(profile: Profile, id: string): Profile {
+  const item = profile.internalDebt.items.find((row) => row.id === id);
+  if (!item || debtItemPaid(profile, id) !== item.amount)
+    throw Error("Solo puedes finalizar una deuda saldada.");
+
+  const next = structuredClone(profile);
+  for (const payment of next.internalDebt.payments) {
+    const settled = sum(
+      payment.allocations
+        .filter((allocation) => allocation.item === id)
+        .map((allocation) => allocation.amount),
+    );
+    if (!settled) continue;
+    payment.allocations = payment.allocations.filter(
+      (allocation) => allocation.item !== id,
+    );
+    payment.amount -= settled;
+    if (!payment.historical) {
+      const month = next.savings.find(
+        (row) => row.month === payment.date.slice(0, 7),
+      )!;
+      month.settledRepayment = (month.settledRepayment ?? 0) + settled;
+    }
+  }
+  next.internalDebt.payments = next.internalDebt.payments.filter(
+    (payment) => payment.amount > 0,
+  );
+  next.internalDebt.items = next.internalDebt.items.filter(
+    (row) => row.id !== id,
+  );
+
+  if (!item.historical && item.source === "work") {
+    const month = next.savings.find(
+      (row) => row.month === item.date.slice(0, 7),
+    )!;
+    month.settledWithdrawal = (month.settledWithdrawal ?? 0) + item.amount;
+  } else if (!item.historical) {
+    const entry = next.interest.entries.find(
+      (row) => row.id === `withdraw-${id}`,
+    )!;
+    entry.id = `settled-withdraw-${uid()}`;
+    entry.concept = "Retirada repuesta";
+  }
+  validateProfile(next);
+  return next;
+}

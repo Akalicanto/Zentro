@@ -20,6 +20,12 @@ public sealed record MonthlyContribution
     [JsonRequired]
     public long Withdrawal { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? SettledRepayment { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? SettledWithdrawal { get; init; }
+
     [JsonRequired]
     public long? Approximation { get; init; }
 }

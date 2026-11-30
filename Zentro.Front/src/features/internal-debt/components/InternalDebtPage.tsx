@@ -7,13 +7,14 @@ import {
   monthSeries,
   debtItemPaid,
   editDebtItem,
+  finishDebtItem,
   euro,
   monthName,
 } from "../../../domain/index.ts";
 import { type OpenProfileForm } from "../../profile/types.ts";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import MetricCard from "../../../shared/components/MetricCard.tsx";
-import { ArrowUpRight, ArrowDownLeft, Trash2 } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, Check, Trash2 } from "lucide-react";
 import PanelInfo from "../../../shared/components/PanelInfo.tsx";
 type Props = {
   data: Profile;
@@ -22,19 +23,29 @@ type Props = {
 };
 export default function InternalDebtPage({ data, open, save }: Props) {
   const dailyMonth = currentMonth();
+  const [finishError, setFinishError] = useState("");
+  function finish(id: string) {
+    setFinishError("");
+    try {
+      if (!save(finishDebtItem(data, id)))
+        setFinishError("No se pudo finalizar la deuda.");
+    } catch (error) {
+      setFinishError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo finalizar la deuda.",
+      );
+    }
+  }
   const { debt, savingsSeries } = useMemo(
     () => ({
       debt: debtTotals(data),
-      savingsSeries: monthSeries(data, "savings"),
+      savingsSeries: monthSeries(data, "savings", dailyMonth),
     }),
-    [data],
+    [data, dailyMonth],
   );
   const plan = savingsSeries.filter(
-    (r) =>
-      r.plannedRepayment > 0 ||
-      (r.month >= data.plan.start &&
-        r.month <= data.plan.horizon &&
-        data.internalDebt.schedule.some((item) => item.month === r.month)),
+    (row) => row.month >= dailyMonth && row.plannedRepayment > 0,
   );
   return (
     <>
@@ -91,6 +102,11 @@ export default function InternalDebtPage({ data, open, save }: Props) {
           </div>
         </div>
 
+        {finishError && (
+          <p className="error" role="alert">
+            {finishError}
+          </p>
+        )}
         <div className="table-wrap">
           <table>
             <thead>
@@ -189,13 +205,23 @@ export default function InternalDebtPage({ data, open, save }: Props) {
                       </span>
                     </td>
                     <td>
-                      <Button
-                        className="table-row-delete"
-                        aria-label={"Borrar " + item.concept}
-                        onClick={() => open({ type: "deleteDebt", item })}
-                      >
-                        <Trash2 size={16} />
-                      </Button>
+                      {paid === item.amount ? (
+                        <Button
+                          className="internal-debt-finish"
+                          aria-label={"Finalizar " + item.concept}
+                          onClick={() => finish(item.id)}
+                        >
+                          <Check size={16} aria-hidden="true" /> Finalizar
+                        </Button>
+                      ) : (
+                        <Button
+                          className="table-row-delete"
+                          aria-label={"Borrar " + item.concept}
+                          onClick={() => open({ type: "deleteDebt", item })}
+                        >
+                          <Trash2 size={16} />
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -210,7 +236,8 @@ export default function InternalDebtPage({ data, open, save }: Props) {
           Añadir deuda reduce el ahorro por trabajo del mes; devolver deuda lo
           aumenta. Retirado es el importe original, Repuesto es lo devuelto y
           Pendiente es lo que falta recuperar. Las reposiciones históricas ya
-          incluidas en el ahorro no se suman otra vez.
+          incluidas en el ahorro no se suman otra vez. Finalizar quita el
+          concepto saldado y conserva el ahorro ya contabilizado.
         </PanelInfo>
       </Surface>
       <Surface component="section" className="panel distribution-panel">
@@ -300,9 +327,9 @@ export default function InternalDebtPage({ data, open, save }: Props) {
         )}
         <PanelInfo title="Distribución de las reposiciones">
           Total previsto es el ahorro base más la reposición pendiente de ese
-          mes. Las cuotas se limitan a la deuda restante y descuentan lo ya
-          devuelto. Editar permite ajustar cada mes, incluido indicar cero para
-          saltarlo; las previsiones no cuentan como ahorro realizado.
+          mes. La tabla muestra las cuotas pendientes desde el mes actual. Cada
+          cuota descuenta lo ya devuelto ese mes y se limita a la deuda
+          restante. Si indicas cero, la reposición pasa a los meses siguientes.
         </PanelInfo>
       </Surface>
     </>

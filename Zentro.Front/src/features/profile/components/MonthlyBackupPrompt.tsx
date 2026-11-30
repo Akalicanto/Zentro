@@ -22,7 +22,7 @@ export default function MonthlyBackupPrompt() {
         checking ||
         open.current ||
         document.hidden ||
-        document.querySelector('[role="dialog"]')
+        document.querySelector('[role="dialog"], [data-reordering="true"]')
       )
         return;
       checking = true;
@@ -32,14 +32,14 @@ export default function MonthlyBackupPrompt() {
           !active ||
           !value.configured ||
           !value.shouldPrompt ||
-          document.querySelector('[role="dialog"]')
+          document.querySelector('[role="dialog"], [data-reordering="true"]')
         )
           return;
         const claimed = await backupRequest<BackupStatus>("prompt", "POST");
         if (
           active &&
           claimed.claimed &&
-          !document.querySelector('[role="dialog"]')
+          !document.querySelector('[role="dialog"], [data-reordering="true"]')
         ) {
           open.current = true;
           setStatus(claimed);

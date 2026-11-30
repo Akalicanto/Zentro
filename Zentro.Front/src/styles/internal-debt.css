@@ -212,3 +212,8 @@
     flex-wrap: wrap;
   }
 }
+.debt-table-panel .internal-debt-finish {
+  padding: 7px 10px;
+  color: var(--positive);
+  white-space: nowrap;
+}

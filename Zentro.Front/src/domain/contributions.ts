@@ -1,9 +1,12 @@
 import type { MonthRow, Profile } from "./types.ts";
 import { debtTotals } from "./totals.ts";
-import { sum } from "../shared/utils/money.ts";
 import { addMonth } from "../shared/utils/dates.ts";
 
-export function monthSeries(profile: Profile, kind: "savings" | "investment") {
+export function monthSeries(
+  profile: Profile,
+  kind: "savings" | "investment",
+  repaymentFrom = profile.plan.start,
+) {
   const existing = profile[kind];
   const months = new Set(existing.map((r) => r.month));
   // El plan añade meses aún no registrados sin inventar aportaciones realizadas.
@@ -39,16 +42,12 @@ export function monthSeries(profile: Profile, kind: "savings" | "investment") {
     };
     const recorded = row.actual !== null;
     const base = recorded ? row.actual! : inPlan ? (goal ?? 0) : 0;
-    const alreadyPaid = sum(
-      profile.internalDebt.payments
-        .filter((r) => !r.historical && r.date.startsWith(month))
-        .map((r) => r.amount),
-    );
+    const alreadyPaid = row.repayment;
     const scheduled =
       profile.internalDebt.schedule.find((r) => r.month === month)?.amount ??
       profile.plan.repayment;
     const repayment =
-      kind === "savings" && inPlan
+      kind === "savings" && inPlan && month >= repaymentFrom
         ? Math.min(pending, Math.max(0, scheduled - alreadyPaid))
         : 0;
     pending -= repayment;
@@ -94,6 +93,12 @@ export function setMonthlyActual(
         goal,
         repayment: old?.repayment || 0,
         withdrawal: old?.withdrawal || 0,
+        ...(old?.settledRepayment !== undefined && {
+          settledRepayment: old.settledRepayment,
+        }),
+        ...(old?.settledWithdrawal !== undefined && {
+          settledWithdrawal: old.settledWithdrawal,
+        }),
         approximation: old?.approximation ?? null,
       },
     ].sort((a, b) => a.month.localeCompare(b.month)),

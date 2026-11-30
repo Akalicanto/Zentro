@@ -12,6 +12,12 @@ export function monthlyPlanning(
 ) {
   const savings = monthSeries(profile, "savings");
   const investments = monthSeries(profile, "investment");
+  const activeInstallments = (profile.debts ?? [])
+    .filter(
+      (debt) =>
+        debt.kind !== "fictional" && !debt.archivedOn && !debt.completedOn,
+    )
+    .flatMap((debt) => debt.installments);
   return Array.from({ length: count }, (_, index) => {
     const month = addMonth(start, index);
     const saving = savings.find((row) => row.month === month);
@@ -20,10 +26,9 @@ export function monthlyPlanning(
     const invested =
       investment?.actual == null ? (investment?.plannedBase ?? 0) : 0;
     const repayment = saving?.plannedRepayment ?? 0;
-    const installments = (profile.debts ?? [])
-      .filter((debt) => !debt.archivedOn && !debt.completedOn)
-      .flatMap((debt) => debt.installments)
-      .filter((row) => row.month === month);
+    const installments = activeInstallments.filter(
+      (row) => row.month === month,
+    );
     const debts = sum(
       installments.map((row) => installmentAmounts(row).pending),
     );

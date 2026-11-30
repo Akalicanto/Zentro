@@ -20,7 +20,9 @@ export function useProfileStore(initialData: Profile) {
       !disposed &&
       !resetting.current &&
       !document.hidden &&
-      !document.querySelector('.inline-editor input, [role="dialog"]');
+      !document.querySelector(
+        '.inline-editor input, [role="dialog"], [data-reordering="true"]',
+      );
     const refresh = async () => {
       if (refreshing || !mayApply()) return;
       refreshing = true;

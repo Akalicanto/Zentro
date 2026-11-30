@@ -377,11 +377,11 @@ export default function DebtsPage({
               </div>
             )}
             <PanelInfo title="Tus deudas">
-              Los totales pendientes y el calendario financiero incluyen solo
-              deudas activas. Lo apartado sigue pendiente de pago. Eliminar
-              conserva la ficha y sus cuotas; completar registra el importe
-              restante como pagado tras confirmarlo. Estas operaciones no
-              modifican tus otros saldos.
+              Los totales pendientes incluyen las deudas activas. El calendario
+              financiero solo incluye las deudas reales activas. Lo apartado
+              sigue pendiente de pago. Eliminar conserva la ficha y sus cuotas;
+              completar registra el importe restante como pagado tras
+              confirmarlo. Estas operaciones no modifican tus otros saldos.
             </PanelInfo>
           </Surface>
         </>

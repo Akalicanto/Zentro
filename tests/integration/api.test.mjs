@@ -10,6 +10,9 @@ import { DatabaseSync } from "node:sqlite";
 import {
   withdrawSavings,
   repayDebt,
+  finishDebtItem,
+  wealthTotals,
+  monthSeries,
   today,
 } from "../../Zentro.Front/src/domain/index.ts";
 
@@ -337,7 +340,7 @@ try {
   assert.equal((await put(repaid)).status, 204);
   assert.deepEqual(await (await fetch(`${base}/api/state`)).json(), repaid);
   sql = new DatabaseSync(path.join(folder, "test.db"));
-  assert.equal(sql.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(sql.prepare("PRAGMA user_version").get().user_version, 10);
   assert.equal(
     sql
       .prepare("PRAGMA table_info(movimientos_diarios)")
@@ -634,6 +637,97 @@ try {
     assert.equal((await put({ ...details, ...bad })).status, 400);
     assert.deepEqual(await (await fetch(base + "/api/state")).json(), details);
   }
+  await stop();
+  await start();
+  const movement = (id, amount) => ({
+    id,
+    concept: `Movimiento ${id}`,
+    amount,
+    status: "planned",
+    includedInOpening: false,
+  });
+  const orderedCash = {
+    ...details,
+    daily: {
+      ...details.daily,
+      expenses: [
+        movement("expense-3", 3300),
+        movement("expense-1", 1100),
+        movement("expense-2", 2200),
+      ],
+      incomes: [movement("income-2", 20000), movement("income-1", 10000)],
+    },
+  };
+  assert.equal((await put(orderedCash)).status, 204);
+  await stop();
+  await start();
+  assert.deepEqual(
+    await (await fetch(base + "/api/state")).json(),
+    orderedCash,
+  );
+  const orderDb = new DatabaseSync(path.join(folder, "test.db"), {
+    readOnly: true,
+  });
+  assert.deepEqual(
+    orderDb
+      .prepare(
+        "SELECT id FROM movimientos_diarios WHERE tipo='gasto' ORDER BY orden",
+      )
+      .all()
+      .map((row) => row.id),
+    ["expense-3", "expense-1", "expense-2"],
+  );
+  assert.deepEqual(
+    orderDb
+      .prepare(
+        "SELECT id FROM movimientos_diarios WHERE tipo='ingreso' ORDER BY orden",
+      )
+      .all()
+      .map((row) => row.id),
+    ["income-2", "income-1"],
+  );
+  orderDb.close();
+  await stop();
+  await start();
+  const emptyDebt = {
+    ...testProfile(),
+    internalDebt: { items: [], payments: [], schedule: [] },
+  };
+  let settling = withdrawSavings(
+    emptyDebt,
+    500,
+    "Liquidar trabajo",
+    today(),
+    "work",
+  );
+  settling = withdrawSavings(
+    settling,
+    400,
+    "Liquidar intereses",
+    today(),
+    "interest",
+  );
+  settling = withdrawSavings(settling, 6000, "Pendiente", today(), "work");
+  settling = repayDebt(settling, 1200, today());
+  const [work, interest, remaining] = settling.internalDebt.items;
+  assert.throws(() => finishDebtItem(settling, remaining.id), /saldada/);
+  const settled = finishDebtItem(
+    finishDebtItem(settling, work.id),
+    interest.id,
+  );
+  assert.deepEqual(settled.internalDebt.items, [remaining]);
+  assert.deepEqual(settled.internalDebt.payments[0].allocations, [
+    { item: remaining.id, amount: 300 },
+  ]);
+  assert.deepEqual(wealthTotals(settled), wealthTotals(settling));
+  assert.deepEqual(
+    monthSeries(settled, "savings").map((row) => row.plannedRepayment),
+    monthSeries(settling, "savings").map((row) => row.plannedRepayment),
+  );
+  assert.equal((await put(settled)).status, 204);
+  await stop();
+  await start();
+  assert.deepEqual(await (await fetch(base + "/api/state")).json(), settled);
   await stop();
   await runMigrationChecks({
     folder,

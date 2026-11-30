@@ -71,3 +71,37 @@ test("Respeta objetivos mensuales, limita reposiciones y no extiende el plan", (
   ];
   assert.equal(monthlyPlanning(profile, "2027-04", 1)[0].total, 5000);
 });
+
+test("El calendario excluye lo pendiente y lo apartado de deudas ficticias", () => {
+  const profile = testProfile();
+  const month = "2026-11";
+  const [baseline] = monthlyPlanning(profile, month, 1);
+  profile.debts = [
+    {
+      id: "real",
+      name: "Real",
+      kind: "real",
+      total: 1000,
+      installments: [{ month, amount: 1000, status: "pending" }],
+    },
+    {
+      id: "legacy",
+      name: "Anterior",
+      total: 2000,
+      installments: [{ month, amount: 2000, status: "reserved" }],
+    },
+    {
+      id: "fictional",
+      name: "Ficticia",
+      kind: "fictional",
+      total: 9000,
+      installments: [
+        { month, amount: 9000, status: "reserved", reservedAmount: 3000 },
+      ],
+    },
+  ];
+  const [row] = monthlyPlanning(profile, month, 1);
+  assert.equal(row.debts, 1000);
+  assert.equal(row.reserved, 2000);
+  assert.equal(row.total, baseline.total + 1000);
+});

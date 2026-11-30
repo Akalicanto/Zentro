@@ -9,5 +9,7 @@ internal static class ContributionRules
         Unique(rows, row => row.Month) && rows!.All(row =>
             Month(row.Month) && OptionalMoney(row.Goal, true) && OptionalMoney(row.Actual) &&
             Money(row.Repayment, true) && Money(row.Withdrawal, true) && OptionalMoney(row.Approximation, true) &&
-            (!investment || row.Repayment == 0 && row.Withdrawal == 0));
+            OptionalMoney(row.SettledRepayment, true) && OptionalMoney(row.SettledWithdrawal, true) &&
+            (!investment || row.Repayment == 0 && row.Withdrawal == 0 &&
+                row.SettledRepayment is null && row.SettledWithdrawal is null));
 }

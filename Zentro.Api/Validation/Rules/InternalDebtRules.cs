@@ -72,7 +72,7 @@ internal static class InternalDebtRules
             return false;
         }
 
-        if (savings.Any(row => row.Repayment != paidByMonth.GetValueOrDefault(row.Month)) ||
+        if (savings.Any(row => row.Repayment != paidByMonth.GetValueOrDefault(row.Month) + (row.SettledRepayment ?? 0)) ||
             paidByMonth.Keys.Any(month => !savings.Any(row => row.Month == month)))
         {
             return false;
@@ -84,7 +84,7 @@ internal static class InternalDebtRules
             .GroupBy(item => item.Date[..7])
             .ToDictionary(group => group.Key, group => group.Sum(item => (decimal)item.Amount));
 
-        if (savings.Any(row => row.Withdrawal != workWithdrawalsByMonth.GetValueOrDefault(row.Month)))
+        if (savings.Any(row => row.Withdrawal != workWithdrawalsByMonth.GetValueOrDefault(row.Month) + (row.SettledWithdrawal ?? 0)))
         {
             return false;
         }
@@ -103,7 +103,7 @@ internal static class InternalDebtRules
             }
         }
 
-        return !interest.Any(row => row.Amount < 0 &&
+        return !interest.Any(row => row.Amount < 0 && !row.Id.StartsWith("settled-withdraw-", StringComparison.Ordinal) &&
             !withdrawals.Any(item => item.Source == "interest" && row.Id == "withdraw-" + item.Id));
     }
 }

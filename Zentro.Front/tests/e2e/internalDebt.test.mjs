@@ -1,12 +1,17 @@
 import { setCell } from "./inlineEditHelpers.mjs";
 import { chromium, expect } from "@playwright/test";
-import { currentMonth } from "../../src/domain/index.ts";
+import { addMonth, currentMonth } from "../../src/domain/index.ts";
 import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { testProfile } from "../fixtures/profile.ts";
 
 let state = testProfile();
+const thisMonth = currentMonth();
+const previousMonth = addMonth(thisMonth, -1);
+state.plan.start = previousMonth;
+state.plan.horizon = addMonth(thisMonth, 4);
+state.internalDebt.schedule.push({ month: previousMonth, amount: 8000 });
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({
@@ -107,13 +112,33 @@ try {
     .waitFor();
   assert.ok((await debtRow.innerText()).includes("80,00"));
   const firstMonth = page.locator(".distribution-panel tbody tr").first();
+  await expect(
+    page.getByRole("button", {
+      name: `Editar distribución ${previousMonth}`,
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    firstMonth.getByRole("button", {
+      name: `Reposición ${thisMonth}`,
+      exact: true,
+    }),
+  ).toHaveText(/30,00/);
   const scheduleLabel = await firstMonth
     .locator(".inline-edit-value")
     .getAttribute("aria-label");
-  await setCell(page, scheduleLabel, "0");
-  assert.ok((await firstMonth.innerText()).includes("0,00"));
   await setCell(page, scheduleLabel, "25");
   assert.ok((await firstMonth.innerText()).includes("25,00"));
+  await setCell(page, scheduleLabel, "0");
+  await expect(
+    page.getByRole("button", { name: scheduleLabel, exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    firstMonth.getByRole("button", {
+      name: `Reposición ${addMonth(thisMonth, 1)}`,
+      exact: true,
+    }),
+  ).toHaveText(/30,00/);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: path.join(os.tmpdir(), "zentro-debt-desktop.png"),
@@ -168,6 +193,35 @@ try {
   await page.getByRole("tab", { name: "Deuda interna" }).click();
   await page.locator(".debt-table-panel .empty").waitFor();
   assert.equal(state.internalDebt.items.length, 0);
+  assert.equal(state.internalDebt.payments.length, 0);
+  state.internalDebt.items.push({
+    id: "settled",
+    date: "2026-10-01",
+    concept: "Viaje saldado",
+    amount: 2000,
+    source: "work",
+    historical: true,
+  });
+  state.internalDebt.payments.push({
+    id: "settled-payment",
+    date: "2026-10-02",
+    amount: 2000,
+    historical: true,
+    allocations: [{ item: "settled", amount: 2000 }],
+  });
+  await page.reload();
+  await page.getByRole("tab", { name: "Deuda interna" }).click();
+  const finalize = page.getByRole("button", {
+    name: "Finalizar Viaje saldado",
+    exact: true,
+  });
+  await expect(finalize).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Borrar Viaje saldado", exact: true }),
+  ).toHaveCount(0);
+  await finalize.click();
+  await page.locator(".debt-table-panel .empty").waitFor();
+  await expect.poll(() => state.internalDebt.items.length).toBe(0);
   assert.equal(state.internalDebt.payments.length, 0);
   assert.deepEqual(errors, []);
   console.log(

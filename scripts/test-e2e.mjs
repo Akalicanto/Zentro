@@ -67,6 +67,8 @@ try {
         "tests/e2e/salary.test.mjs",
         "tests/e2e/debtMortgageMetadata.test.mjs",
         "tests/e2e/mailBackup.test.mjs",
+        "tests/e2e/calculator.test.mjs",
+        "tests/e2e/cashOrder.test.mjs",
         "tests/e2e/android.test.mjs",
         "tests/e2e/access.test.mjs",
       ];

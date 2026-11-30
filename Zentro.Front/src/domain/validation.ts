@@ -222,12 +222,24 @@ export function validateProfile(raw: unknown): Profile {
           (r.goal !== null && !nonnegative(r.goal)) ||
           !nonnegative(r.repayment) ||
           !nonnegative(r.withdrawal) ||
+          (r.settledRepayment !== undefined &&
+            !nonnegative(r.settledRepayment)) ||
+          (r.settledWithdrawal !== undefined &&
+            !nonnegative(r.settledWithdrawal)) ||
           (r.approximation !== null && !nonnegative(r.approximation)),
       )
     )
       throw Error("Mes del historial no válido o duplicado.");
   }
-  if (profile.investment.some((r) => r.repayment !== 0 || r.withdrawal !== 0))
+  if (
+    profile.investment.some(
+      (r) =>
+        r.repayment !== 0 ||
+        r.withdrawal !== 0 ||
+        r.settledRepayment !== undefined ||
+        r.settledWithdrawal !== undefined,
+    )
+  )
     throw Error("La inversión no admite reposiciones de deuda interna.");
   for (const rows of [profile.daily.expenses, profile.daily.incomes])
     if (
@@ -298,7 +310,7 @@ export function validateProfile(raw: unknown): Profile {
         .filter((r) => !r.historical && r.date.startsWith(row.month))
         .map((r) => r.amount),
     );
-    if (row.repayment !== paid)
+    if (row.repayment - (row.settledRepayment ?? 0) !== paid)
       throw Error(
         "Las reposiciones mensuales deben coincidir con los pagos de deuda.",
       );
@@ -312,7 +324,7 @@ export function validateProfile(raw: unknown): Profile {
         )
         .map((i) => i.amount),
     );
-    if (row.withdrawal !== withdrawals)
+    if (row.withdrawal - (row.settledWithdrawal ?? 0) !== withdrawals)
       throw Error(
         "Las retiradas mensuales deben coincidir con la deuda interna.",
       );
@@ -338,6 +350,7 @@ export function validateProfile(raw: unknown): Profile {
     profile.interest.entries.some(
       (r) =>
         r.amount < 0 &&
+        !r.id.startsWith("settled-withdraw-") &&
         !profile.internalDebt.items.some(
           (i) =>
             !i.historical &&

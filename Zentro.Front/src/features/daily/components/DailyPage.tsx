@@ -13,6 +13,8 @@ import { type OpenProfileForm, type SaveProfile } from "../../profile/types.ts";
 import { Plus, Trash2 } from "lucide-react";
 import PanelInfo from "../../../shared/components/PanelInfo.tsx";
 import MetricCard from "../../../shared/components/MetricCard.tsx";
+import SortableCashRows from "./SortableCashRows.tsx";
+import { reorderCashRows } from "../../../domain/cashOrder.ts";
 type Props = {
   data: Profile;
   open: OpenProfileForm;
@@ -90,8 +92,15 @@ export default function DailyPage({ data, open, save }: Props) {
           </div>
         </div>
 
+        {rows.length > 1 && (
+          <p className="cash-order-help" id={`${kind}-order-help`}>
+            Arrastra el asa de una fila para cambiar su orden.
+          </p>
+        )}
         <div className="table-wrap">
-          <table>
+          <table
+            aria-label={expense ? "Gastos previstos" : "Ingresos previstos"}
+          >
             <thead>
               <tr>
                 <th>Concepto</th>
@@ -99,40 +108,23 @@ export default function DailyPage({ data, open, save }: Props) {
                 <th aria-label="Acciones" />
               </tr>
             </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <InlineEdit
-                      kind="text"
-                      label={"Concepto " + row.concept}
-                      value={row.concept}
-                      onSave={(value) =>
-                        updateCash(kind, row.id, "concept", value)
-                      }
-                    />
-                  </td>
-                  <td>
-                    <InlineEdit
-                      label={"Importe " + row.concept}
-                      value={row.amount}
-                      onSave={(value) =>
-                        updateCash(kind, row.id, "amount", value)
-                      }
-                    />
-                  </td>
-                  <td>
-                    <Button
-                      className="table-row-delete"
-                      aria-label={"Eliminar " + row.concept}
-                      onClick={() => removeCash(kind, row.id)}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+            <SortableCashRows
+              rows={rows}
+              kind={kind}
+              onUpdate={(id, field, value) =>
+                updateCash(kind, id, field, value)
+              }
+              onDelete={(id) => removeCash(kind, id)}
+              onReorder={(orderedIds) =>
+                save({
+                  ...data,
+                  daily: {
+                    ...data.daily,
+                    [kind]: reorderCashRows(data.daily[kind], orderedIds),
+                  },
+                })
+              }
+            />
           </table>
         </div>
         {!rows.length && (

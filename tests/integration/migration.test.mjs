@@ -4,8 +4,15 @@ import { readdirSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 function removeDetails(database) {
+  removeSettlementColumns(database);
   database.exec(
     "ALTER TABLE deudas DROP COLUMN tipo; ALTER TABLE perfil DROP COLUMN oferta_hipoteca_anos; ALTER TABLE perfil DROP COLUMN oferta_hipoteca_banco;",
+  );
+}
+
+function removeSettlementColumns(database) {
+  database.exec(
+    "ALTER TABLE ahorros_mensuales DROP COLUMN repuesto_finalizado_centimos; ALTER TABLE ahorros_mensuales DROP COLUMN retirado_finalizado_centimos;",
   );
 }
 
@@ -111,7 +118,7 @@ export async function runMigrationChecks({
       const migrated = new DatabaseSync(file, { readOnly: true });
       assert.equal(
         migrated.prepare("PRAGMA user_version").get().user_version,
-        9,
+        10,
       );
       assert.deepEqual(migrated.prepare("PRAGMA foreign_key_check").all(), []);
       assert.equal(
@@ -189,7 +196,7 @@ export async function runMigrationChecks({
   );
   await stop();
   const upgraded = new DatabaseSync(versionOneFile, { readOnly: true });
-  assert.equal(upgraded.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(upgraded.prepare("PRAGMA user_version").get().user_version, 10);
   assert.equal(
     upgraded
       .prepare("PRAGMA table_info(movimientos_diarios)")
@@ -215,7 +222,7 @@ export async function runMigrationChecks({
   const versionThree = new DatabaseSync(versionOneFile, { readOnly: true });
   assert.equal(
     versionThree.prepare("PRAGMA user_version").get().user_version,
-    9,
+    10,
   );
   assert.equal(
     versionThree
@@ -241,7 +248,7 @@ export async function runMigrationChecks({
   );
   await stop();
   const latest = new DatabaseSync(versionOneFile, { readOnly: true });
-  assert.equal(latest.prepare("PRAGMA user_version").get().user_version, 9);
+  assert.equal(latest.prepare("PRAGMA user_version").get().user_version, 10);
   assert.equal(
     latest
       .prepare(
@@ -268,7 +275,7 @@ export async function runMigrationChecks({
   const viewUpgraded = new DatabaseSync(versionOneFile, { readOnly: true });
   assert.equal(
     viewUpgraded.prepare("PRAGMA user_version").get().user_version,
-    9,
+    10,
   );
   assert.ok(
     viewUpgraded
@@ -293,7 +300,7 @@ export async function runMigrationChecks({
   const dueUpgraded = new DatabaseSync(versionOneFile, { readOnly: true });
   assert.equal(
     dueUpgraded.prepare("PRAGMA user_version").get().user_version,
-    9,
+    10,
   );
   assert.ok(
     dueUpgraded
@@ -327,7 +334,7 @@ export async function runMigrationChecks({
   const partialUpgrade = new DatabaseSync(versionOneFile, { readOnly: true });
   assert.equal(
     partialUpgrade.prepare("PRAGMA user_version").get().user_version,
-    9,
+    10,
   );
   assert.ok(
     partialUpgrade
@@ -356,7 +363,7 @@ export async function runMigrationChecks({
   const salaryUpgrade = new DatabaseSync(versionOneFile, { readOnly: true });
   assert.equal(
     salaryUpgrade.prepare("PRAGMA user_version").get().user_version,
-    9,
+    10,
   );
   assert.equal(
     salaryUpgrade
@@ -379,7 +386,7 @@ export async function runMigrationChecks({
   const detailsUpgrade = new DatabaseSync(versionOneFile, { readOnly: true });
   assert.equal(
     detailsUpgrade.prepare("PRAGMA user_version").get().user_version,
-    9,
+    10,
   );
   assert.equal(
     detailsUpgrade
@@ -395,6 +402,17 @@ export async function runMigrationChecks({
   );
   detailsUpgrade.close();
   assert.equal(readdirSync(snapshots).length, backupCount + 8);
+  const versionNine = new DatabaseSync(versionOneFile);
+  removeSettlementColumns(versionNine);
+  versionNine.exec("PRAGMA user_version=9");
+  versionNine.close();
+  await start(versionOneFile);
+  assert.deepEqual(
+    await (await fetch(base + "/api/state")).json(),
+    relationalProfile,
+  );
+  await stop();
+  assert.equal(readdirSync(snapshots).length, backupCount + 9);
   const invalid = structuredClone(original);
   delete invalid.savings[0].actual;
   const file = path.join(folder, "invalid-legacy.db");

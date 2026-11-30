@@ -4,14 +4,13 @@ import {
   validateProfile,
   cashTotals,
   wealthTotals,
-  monthlyPlanning,
   externalDebtTotals,
   type ExternalDebt,
 } from "../../src/domain/index.ts";
 import { applyProfileForm } from "../../src/features/profile/forms/applyProfileForm.ts";
 import { testProfile } from "../fixtures/profile.ts";
 
-test("Tipo de deuda e información hipotecaria se conservan sin cambiar cálculos", () => {
+test("Tipo de deuda e información hipotecaria se conservan sin cambiar saldos ni importes de la ficha", () => {
   const debt: ExternalDebt = {
     id: "test",
     name: "Deuda de prueba",
@@ -36,10 +35,6 @@ test("Tipo de deuda e información hipotecaria se conservan sin cambiar cálculo
   assert.equal(next.mortgageYears, 30);
   assert.deepEqual(cashTotals(next), cashTotals(original));
   assert.deepEqual(wealthTotals(next), wealthTotals(original));
-  assert.deepEqual(
-    monthlyPlanning(next, "2026-11", 6),
-    monthlyPlanning(original, "2026-11", 6),
-  );
   assert.deepEqual(
     externalDebtTotals(next.debts![0]),
     externalDebtTotals(debt),

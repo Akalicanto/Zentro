@@ -27,7 +27,8 @@ internal static class InterestEntryStore
                 ("fecha", row.Date),
                 ("concepto", row.Concept),
                 ("importe_centimos", row.Amount),
-                ("retirada_id", row.Amount < 0 ? row.Id["withdraw-".Length..] : null));
+                ("retirada_id", row.Amount < 0 && row.Id.StartsWith("withdraw-", StringComparison.Ordinal)
+                    ? row.Id["withdraw-".Length..] : null));
         }
     }
 }

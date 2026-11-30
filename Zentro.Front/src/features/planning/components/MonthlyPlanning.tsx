@@ -185,19 +185,20 @@ export default memo(function MonthlyPlanning({ data }: { data: Profile }) {
       {rows.some((row) => !row.inPlan) && (
         <p className="planning-note">
           El plan de aportaciones termina en {monthName(data.plan.horizon)}. Los
-          meses posteriores solo muestran las cuotas de deudas registradas.
+          meses posteriores solo muestran las cuotas de deudas reales.
         </p>
       )}
       <PanelInfo title="Tu calendario financiero">
         Esta vista reúne lo que todavía necesitas preparar en cada mes. Una
         aportación mensual registrada, incluso de cero euros, se considera
         cerrada. Las reposiciones siguen el calendario de deuda interna y se
-        limitan al importe pendiente. Las cuotas pagadas se excluyen y las
-        apartadas se muestran aparte, sin sumarse al total por preparar. No se
-        incluyen cuotas de meses anteriores ni deuda sin fecha asignada. Tampoco
-        se incluyen gastos del día a día, posibles gastos ni intereses
-        estimados. Es una planificación, no un descuento automático del saldo ni
-        una previsión de patrimonio.
+        limitan al importe pendiente. El calendario solo incluye deudas reales
+        activas. Las cuotas pagadas se excluyen y las apartadas se muestran
+        aparte, sin sumarse al total por preparar. No se incluyen cuotas de
+        meses anteriores ni deuda sin fecha asignada. Tampoco se incluyen gastos
+        del día a día, posibles gastos ni intereses estimados. Es una
+        planificación, no un descuento automático del saldo ni una previsión de
+        patrimonio.
       </PanelInfo>
     </Surface>
   );

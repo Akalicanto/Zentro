@@ -4,6 +4,8 @@ export type MonthRow = {
   actual: number | null;
   repayment: number;
   withdrawal: number;
+  settledRepayment?: number;
+  settledWithdrawal?: number;
   approximation: number | null;
 };
 export type CashRow = {

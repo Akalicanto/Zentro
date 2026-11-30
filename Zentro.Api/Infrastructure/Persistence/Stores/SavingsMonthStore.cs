@@ -14,6 +14,8 @@ internal static class SavingsMonthStore
                 Actual = row.OptionalNumber("aportacion_centimos"),
                 Repayment = row.Number("repuesto_centimos"),
                 Withdrawal = row.Number("retirado_centimos"),
+                SettledRepayment = row.OptionalNumber("repuesto_finalizado_centimos"),
+                SettledWithdrawal = row.OptionalNumber("retirado_finalizado_centimos"),
                 Approximation = row.OptionalNumber("aproximado_centimos")
             });
 
@@ -30,6 +32,8 @@ internal static class SavingsMonthStore
                 ("aportacion_centimos", row.Actual),
                 ("repuesto_centimos", row.Repayment),
                 ("retirado_centimos", row.Withdrawal),
+                ("repuesto_finalizado_centimos", row.SettledRepayment),
+                ("retirado_finalizado_centimos", row.SettledWithdrawal),
                 ("aproximado_centimos", row.Approximation));
         }
     }

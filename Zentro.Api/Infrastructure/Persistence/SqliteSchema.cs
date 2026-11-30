@@ -8,7 +8,7 @@ namespace Zentro.Api.Infrastructure.Persistence;
 /// <summary>Migraciones de estructura, independientes de la versión del contrato HTTP.</summary>
 public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileValidator validator)
 {
-    private const int CurrentVersion = 9;
+    private const int CurrentVersion = 10;
     private static readonly JsonSerializerOptions ComparisonOptions = new(JsonSerializerDefaults.Web);
 
     public void Initialize()
@@ -41,7 +41,7 @@ public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileVa
             Backup(connection);
         }
 
-        if (version is >= 1 and <= 8)
+        if (version >= 1)
         {
             using var upgrade = connection.BeginTransaction();
             var upgradeSession = new SqliteSession(connection, upgrade);
@@ -79,7 +79,11 @@ public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileVa
             {
                 ApplyMonthlySalary(upgradeSession);
             }
-            ApplyDebtAndMortgageDetails(upgradeSession);
+            if (version < 9)
+            {
+                ApplyDebtAndMortgageDetails(upgradeSession);
+            }
+            ApplySettledInternalDebt(upgradeSession);
             upgradeSession.Execute($"PRAGMA user_version={CurrentVersion}");
             upgrade.Commit();
             return;
@@ -110,6 +114,7 @@ public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileVa
         ApplyPartialInstallments(session);
         ApplyMonthlySalary(session);
         ApplyDebtAndMortgageDetails(session);
+        ApplySettledInternalDebt(session);
         if (profile is not null)
         {
             ProfileRepository.WriteSnapshot(session, profile);
@@ -123,6 +128,14 @@ public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileVa
         LegacyProfileReader.DropTables(session, tables);
         session.Execute($"PRAGMA user_version={CurrentVersion}");
         transaction.Commit();
+    }
+
+    private static void ApplySettledInternalDebt(SqliteSession session)
+    {
+        using var resource = typeof(SqliteSchema).Assembly.GetManifestResourceStream("Zentro.Api.Infrastructure.Persistence.Schema.010_deuda_interna_finalizada.sql")
+            ?? throw new InvalidOperationException("No se encuentra la migración de deuda interna finalizada.");
+        using var sql = new StreamReader(resource);
+        session.Execute(sql.ReadToEnd());
     }
 
     private static void ApplyDebtAndMortgageDetails(SqliteSession session)

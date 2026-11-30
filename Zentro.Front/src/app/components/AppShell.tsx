@@ -25,6 +25,7 @@ import type { ReactNode } from "react";
 import PwaStatus from "../../shared/components/PwaStatus.tsx";
 import type { ExternalDebt } from "../../domain/types.ts";
 import DebtNavigation from "../../features/debts/components/DebtNavigation.tsx";
+import FloatingCalculator from "../../shared/components/FloatingCalculator.tsx";
 import { m, useReducedMotion, AnimatePresence } from "motion/react";
 import { motionSettings, Tooltip } from "../../shared/ui/index.tsx";
 type Props = {
@@ -206,6 +207,7 @@ export default function AppShell({
         })}
       </nav>
       <AnimatePresence>{overlay}</AnimatePresence>
+      <FloatingCalculator />
       <Snackbar
         open={saved}
         autoHideDuration={3000}

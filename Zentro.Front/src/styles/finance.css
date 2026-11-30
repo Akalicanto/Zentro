@@ -63,6 +63,54 @@
 .possible-expenses-panel td {
   padding: 18px 14px;
 }
+.cash-concept-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cash-concept-cell .inline-edit-value,
+.cash-concept-cell .inline-editor {
+  min-width: 0;
+}
+.cash-row-grip {
+  flex-shrink: 0;
+  width: 28px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cash-row-grip:hover {
+  background: var(--soft);
+  color: var(--accent-text);
+}
+.cash-row-grip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.cash-sortable-body[data-reordering="true"] {
+  user-select: none;
+}
+.cash-row-dragging td {
+  background: var(--accent-soft);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 24%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.cash-sortable-body tr[data-cash-id] td {
+  transition: background-color 150ms ease;
+}
+.cash-row-dragging .cash-row-grip {
+  cursor: grabbing;
+  color: var(--accent-text);
+}
+.cash-order-help {
+  font-size: 13px;
+  color: var(--muted);
+  margin: -4px 0 14px;
+}
 .cash-panel th,
 .possible-expenses-panel th {
   padding: 14px;
