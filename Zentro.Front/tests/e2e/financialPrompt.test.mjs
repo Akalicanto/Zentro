@@ -85,9 +85,9 @@ try {
   );
   assert.match(updatedPrompt, /Inversión mensual prevista: 154,32 €/);
   assert.match(updatedPrompt, /Mes de referencia: 2026-10/);
-  assert.match(
+  assert.doesNotMatch(
     updatedPrompt,
-    /Última aportación de inversión registrada: 200,00 €/,
+    /Última aportación|Importe repuesto en el mes de referencia/,
   );
   console.log(
     "Prompt financiero OK: vista móvil, copia exacta y actualización tras recargar.",
