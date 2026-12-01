@@ -24,6 +24,19 @@ export function financialPrompt(profile: Profile, date = today()): string {
       : currentMonth;
   const wealth = wealthTotals(profile);
   const distribution = savingsDistribution(profile);
+  const savingsDestinations = distribution.rows.map((row) => {
+    const name = row.name.replace(/\s+/g, " ").trim();
+    const kind = row.kind === "deposit" ? "depósito" : "cuenta remunerada";
+    return `- ${name} (${kind}): ${money(row.balance)}`;
+  });
+  savingsDestinations.push(
+    `- Ahorro sin asignar: ${money(distribution.unassigned)}`,
+  );
+  if (distribution.excess > 0) {
+    savingsDestinations.push(
+      `- Importe asignado por encima del ahorro total: ${money(distribution.excess)}`,
+    );
+  }
   const { plan } = profile;
   const internalDebt = debtTotals(profile);
 
@@ -31,7 +44,7 @@ export function financialPrompt(profile: Profile, date = today()): string {
 
 Analiza estas cifras de Zentro. Responde en español, con explicaciones breves apoyadas en los datos.
 
-1. Resume el ahorro acumulado y el avance hacia mi objetivo.
+1. Resume el ahorro acumulado, cómo está repartido y el avance hacia mi objetivo.
 2. Explica cuánto aportan los intereses al ahorro total.
 3. Resume el capital invertido y el importe mensual previsto para inversión.
 4. Resume cuánto queda por reponer al ahorro y el importe mensual acordado.
@@ -51,6 +64,9 @@ Mes de referencia: ${month}
 - Ahorro asignado a cuentas y depósitos: ${money(distribution.assigned)}
 - Objetivo de ahorro: ${money(plan.savingsTarget)}
 - Ahorro base mensual previsto: ${money(plan.saving)}
+
+### Distribución del ahorro
+${savingsDestinations.join("\n")}
 
 ## Intereses
 - Saldo acumulado de intereses: ${money(wealth.interest)}

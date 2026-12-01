@@ -47,6 +47,7 @@ test("La plantilla fija recoge ahorro, intereses, inversión y deuda interna", (
   const result = financialPrompt(profile, date);
   assert.match(result, /Objetivo de ahorro: 90\.071\.992\.547\.409,91 €/);
   assert.match(result, /Saldo acumulado de intereses: 15,23 €/);
+  assert.match(result, /Ahorro sin asignar: 515,23 €/);
   assert.match(result, /Capital invertido aportado: 200,00 €/);
   assert.match(result, /Total pendiente de reponer: 60,00 €/);
   assert.match(result, /Reposición mensual acordada: 90,00 €/);
@@ -59,6 +60,45 @@ test("La plantilla fija recoge ahorro, intereses, inversión y deuda interna", (
   assert.equal(
     withoutAmounts(result),
     withoutAmounts(financialPrompt(testProfile(), "2027-01-20")),
+  );
+});
+
+test("La distribución usa los importes de cada destino, incluido el saldo automático", () => {
+  const profile = testProfile();
+  profile.savingsPlacements = [
+    {
+      id: "deposit",
+      name: "Depósito de prueba",
+      kind: "deposit",
+      amount: 20000,
+      annualRateBps: 250,
+      rateType: "tin",
+      withholdingBps: 1900,
+      start: "2026-10-01",
+      months: 6,
+    },
+    {
+      id: "account",
+      name: "Cuenta de prueba",
+      kind: "remunerated",
+      amount: null,
+      annualRateBps: 200,
+      rateType: "tae",
+      withholdingBps: 1900,
+      start: null,
+      months: null,
+    },
+  ];
+  const result = financialPrompt(profile, "2026-11-01");
+  assert.match(result, /Ahorro asignado a cuentas y depósitos: 514,00 €/);
+  assert.match(result, /Depósito de prueba \(depósito\): 200,00 €/);
+  assert.match(result, /Cuenta de prueba \(cuenta remunerada\): 314,00 €/);
+  assert.match(result, /Ahorro sin asignar: 0,00 €/);
+
+  profile.savingsPlacements[0].amount = 60000;
+  assert.match(
+    financialPrompt(profile, "2026-11-01"),
+    /Importe asignado por encima del ahorro total: 86,00 €/,
   );
 });
 
