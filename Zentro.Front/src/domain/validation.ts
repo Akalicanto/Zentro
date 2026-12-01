@@ -48,6 +48,13 @@ export function validateProfile(raw: unknown): Profile {
   )
     throw Error("Perfil no válido.");
   if (
+    profile.salaryPayDay !== undefined &&
+    (!Number.isInteger(profile.salaryPayDay) ||
+      profile.salaryPayDay < 1 ||
+      profile.salaryPayDay > 31)
+  )
+    throw Error("El día de cobro del salario debe estar entre 1 y 31.");
+  if (
     profile.monthlyNetSalary !== undefined &&
     !nonnegative(profile.monthlyNetSalary)
   )

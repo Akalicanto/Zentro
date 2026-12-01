@@ -23,6 +23,9 @@ public sealed record FinancialProfile
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? MonthlyNetSalary { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SalaryPayDay { get; init; }
+
     public List<ExternalDebt>? Debts { get; init; }
 
     public List<SavingsPlacement>? SavingsPlacements { get; init; }

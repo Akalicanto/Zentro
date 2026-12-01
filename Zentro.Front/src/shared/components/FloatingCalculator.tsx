@@ -470,8 +470,9 @@ export default function FloatingCalculator() {
             <Button
               type="button"
               className="calculator-drag-handle"
-              aria-label="Mover calculadora"
-              title="Arrastra para mover. También puedes usar las flechas; Inicio vuelve a la esquina."
+              aria-label="Minimizar calculadora desde la cabecera"
+              title="Pulsa para minimizar. Arrastra o usa las flechas para mover. Inicio vuelve a la esquina."
+              onClick={hide}
               onKeyDown={moveWithKeys}
             >
               <Calculator size={18} aria-hidden="true" />
@@ -481,19 +482,10 @@ export default function FloatingCalculator() {
             </Button>
             <Button
               type="button"
-              className="calculator-icon calculator-header-copy"
-              aria-label="Copiar resultado"
-              title={copied ? "Resultado copiado" : "Copiar resultado"}
-              onClick={copy}
-            >
-              {copied ? <Check size={16} /> : <Copy size={16} />}
-            </Button>
-            <Button
-              type="button"
               className="calculator-icon"
               onClick={hide}
-              aria-label="Guardar calculadora"
-              title="Guardar calculadora"
+              aria-label="Minimizar calculadora"
+              title="Minimizar calculadora"
             >
               <Minus size={19} />
             </Button>
@@ -531,6 +523,15 @@ export default function FloatingCalculator() {
               <Button
                 type="button"
                 className="calculator-icon"
+                aria-label="Copiar resultado"
+                title={copied ? "Resultado copiado" : "Copiar resultado"}
+                onClick={copy}
+              >
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+              </Button>
+              <Button
+                type="button"
+                className="calculator-icon"
                 aria-label="Borrar último carácter"
                 title="Borrar último carácter"
                 onClick={() => press("backspace")}
@@ -557,9 +558,6 @@ export default function FloatingCalculator() {
               </Button>
             ))}
           </div>
-          <p className="calculator-note">
-            Muévela libremente · Ajusta desde las esquinas
-          </p>
           {(["nw", "ne", "sw", "se"] as const).map((corner) => (
             <Button
               key={corner}

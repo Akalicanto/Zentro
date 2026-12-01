@@ -41,6 +41,7 @@ try {
   await input.press("Enter");
   assert.equal(await input.inputValue(), "60");
   await calculator
+    .locator(".calculator-display-actions")
     .getByRole("button", { name: "Copiar resultado", exact: true })
     .click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "60");
@@ -59,9 +60,13 @@ try {
   }
   await calculator.screenshot({ path: "../checks/calculator-desktop.png" });
   const handle = calculator.getByRole("button", {
-    name: "Mover calculadora",
+    name: "Minimizar calculadora desde la cabecera",
     exact: true,
   });
+  await handle.getByText("Calculadora", { exact: false }).click();
+  await launcher.waitFor();
+  await launcher.click();
+  assert.equal(await input.inputValue(), "60");
   const beforeMove = await calculator.boundingBox();
   const grip = await handle.boundingBox();
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
@@ -76,7 +81,7 @@ try {
   assert.ok(moved.y < beforeMove.y - 100);
   await calculator.screenshot({ path: "../checks/calculator-movable.png" });
   await calculator
-    .getByRole("button", { name: "Guardar calculadora", exact: true })
+    .getByRole("button", { name: "Minimizar calculadora", exact: true })
     .click();
   await launcher.waitFor();
   const storedLauncher = await launcher.boundingBox();

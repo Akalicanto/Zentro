@@ -10,7 +10,7 @@ namespace Zentro.Api.Validation;
 public sealed class ProfileValidator : IProfileValidator
 {
     private static readonly string[] OptionalFields =
-        ["cash", "mortgageOffer", "mortgageYears", "mortgageBank", "monthlyNetSalary", "debts", "savingsPlacements", "possibleExpenses"];
+        ["cash", "mortgageOffer", "mortgageYears", "mortgageBank", "monthlyNetSalary", "salaryPayDay", "debts", "savingsPlacements", "possibleExpenses"];
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -63,6 +63,7 @@ public sealed class ProfileValidator : IProfileValidator
         Check(profile.MortgageYears is null or >= 1 and <= 60, "mortgageYears", "El plazo debe ser de 1 a 60 años.");
         Check(profile.MortgageBank is null || NotEmpty(profile.MortgageBank) && profile.MortgageBank.Length <= 100, "mortgageBank", "Revisa el banco de la oferta hipotecaria.");
         Check(OptionalMoney(profile.MonthlyNetSalary, true), "monthlyNetSalary", "Revisa el salario neto mensual.");
+        Check(profile.SalaryPayDay is null or >= 1 and <= 31, "salaryPayDay", "El día de cobro debe estar entre 1 y 31.");
         Check(DailyBudgetRules.IsValid(profile.Daily), "daily", "Revisa el saldo, las fechas y los movimientos diarios.");
         Check(ContributionRules.IsValid(profile.Savings), "savings", "Revisa los meses, importes y objetivos de ahorro.");
         Check(ContributionRules.IsValid(profile.Investment, true), "investment", "Revisa los meses e importes de inversión.");

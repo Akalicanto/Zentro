@@ -10,16 +10,20 @@ try {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  const profile = testProfile();
+  await page.clock.setFixedTime(new Date("2026-10-20T12:00:00+02:00"));
+  let profile = testProfile();
   await page.route(
     (url) => url.pathname.startsWith("/api/"),
-    (route) =>
-      route.fulfill({
-        json:
-          new URL(route.request().url()).pathname === "/api/state"
-            ? profile
-            : { configured: false },
-      }),
+    (route) => {
+      const request = route.request();
+      if (new URL(request.url()).pathname !== "/api/state")
+        return route.fulfill({ json: { configured: false } });
+      if (request.method() === "PUT") {
+        profile = request.postDataJSON();
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill({ json: profile });
+    },
   );
   await page.goto("http://127.0.0.1:5187");
   await page
@@ -42,6 +46,7 @@ try {
     name: "Vista previa del prompt financiero",
   });
   const prompt = await preview.inputValue();
+  assert.match(prompt, /Mes de referencia: 2026-09/);
   assert.match(prompt, /Ahorro total: 514,00 €/);
   assert.match(prompt, /Capital invertido aportado: 200,00 €/);
   const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -52,6 +57,22 @@ try {
     ),
     false,
   );
+  await page
+    .getByRole("button", { name: "Configuración", exact: true })
+    .click();
+  const payDay = page.getByRole("combobox", {
+    name: "Día de cobro de la nómina",
+  });
+  assert.equal(await payDay.inputValue(), "31");
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/state" &&
+      response.request().method() === "PUT" &&
+      response.ok(),
+  );
+  await payDay.selectOption("15");
+  await saved;
+  assert.equal(profile.salaryPayDay, 15);
   profile.plan.investment = 15432;
   await page.reload();
   await copy.click();
@@ -59,9 +80,14 @@ try {
     .getByRole("status")
     .filter({ hasText: "Prompt copiado." })
     .waitFor();
+  const updatedPrompt = await page.evaluate(() =>
+    navigator.clipboard.readText(),
+  );
+  assert.match(updatedPrompt, /Inversión mensual prevista: 154,32 €/);
+  assert.match(updatedPrompt, /Mes de referencia: 2026-10/);
   assert.match(
-    await page.evaluate(() => navigator.clipboard.readText()),
-    /Inversión mensual prevista: 154,32 €/,
+    updatedPrompt,
+    /Última aportación de inversión registrada: 200,00 €/,
   );
   console.log(
     "Prompt financiero OK: vista móvil, copia exacta y actualización tras recargar.",

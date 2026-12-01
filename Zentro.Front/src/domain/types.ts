@@ -78,6 +78,7 @@ export type SavingsPlacement = {
 };
 export type Profile = {
   monthlyNetSalary?: number;
+  salaryPayDay?: number;
   version: 2;
   cash?: number;
   mortgageOffer?: number;

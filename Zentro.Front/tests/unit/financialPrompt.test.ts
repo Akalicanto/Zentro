@@ -5,7 +5,7 @@ import { testProfile } from "../fixtures/profile.ts";
 
 test("La plantilla fija recoge ahorro, intereses, inversión y deuda interna", () => {
   const profile = testProfile();
-  const date = "2026-10-10";
+  const date = "2026-10-31";
   const original = financialPrompt(profile, date);
   profile.monthlyNetSalary = 180000;
   profile.cash = Number.MAX_SAFE_INTEGER;
@@ -46,16 +46,43 @@ test("La plantilla fija recoge ahorro, intereses, inversión y deuda interna", (
   });
   const result = financialPrompt(profile, date);
   assert.match(result, /Objetivo de ahorro: 90\.071\.992\.547\.409,91 €/);
-  assert.match(result, /Intereses abonados y registrados este mes: 1,23 €/);
-  assert.match(result, /Aportación de inversión registrada este mes: —/);
+  assert.match(result, /Saldo acumulado de intereses: 15,23 €/);
+  assert.match(result, /Última aportación base de ahorro registrada: 500,00 €/);
+  assert.match(result, /Última aportación de inversión registrada: 200,00 €/);
   assert.match(result, /Total pendiente de reponer: 60,00 €/);
   assert.match(result, /Reposición mensual acordada: 90,00 €/);
-  assert.match(result, /Reposición prevista aún pendiente este mes: 60,00 €/);
-  assert.match(result, /## Mi pregunta$/);
+  assert.doesNotMatch(
+    result,
+    /Intereses registrados en el mes de referencia|Mes de esa aportación|Mi pregunta/,
+  );
   const withoutAmounts = (prompt: string) =>
-    prompt.replace(/-?\d[\d.]*,\d{2} €|—/g, "IMPORTE");
+    prompt.replace(/-?\d[\d.]*,\d{2} €|\d{4}-\d{2}|—/g, "VALOR");
   assert.equal(
     withoutAmounts(result),
     withoutAmounts(financialPrompt(testProfile(), "2027-01-20")),
+  );
+});
+
+test("La nómina define el mes de referencia y se conserva la última aportación real, incluido cero", () => {
+  const profile = testProfile();
+  profile.investment.push(
+    { ...profile.investment[0], month: "2027-01", actual: 0 },
+    { ...profile.investment[0], month: "2027-02", actual: null },
+    { ...profile.investment[0], month: "2027-03", actual: 12345 },
+  );
+  const before = financialPrompt(profile, "2027-02-27");
+  assert.match(before, /Mes de referencia: 2027-01/);
+  assert.match(before, /Última aportación de inversión registrada: 0,00 €/);
+  const payDay = financialPrompt(profile, "2027-02-28");
+  assert.match(payDay, /Mes de referencia: 2027-02/);
+  assert.match(payDay, /Última aportación de inversión registrada: 0,00 €/);
+  profile.salaryPayDay = 15;
+  assert.match(
+    financialPrompt(profile, "2027-03-14"),
+    /Mes de referencia: 2027-02/,
+  );
+  assert.match(
+    financialPrompt(profile, "2027-03-15"),
+    /Última aportación de inversión registrada: 123,45 €/,
   );
 });

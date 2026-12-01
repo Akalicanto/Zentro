@@ -340,7 +340,7 @@ try {
   assert.equal((await put(repaid)).status, 204);
   assert.deepEqual(await (await fetch(`${base}/api/state`)).json(), repaid);
   sql = new DatabaseSync(path.join(folder, "test.db"));
-  assert.equal(sql.prepare("PRAGMA user_version").get().user_version, 10);
+  assert.equal(sql.prepare("PRAGMA user_version").get().user_version, 11);
   assert.equal(
     sql
       .prepare("PRAGMA table_info(movimientos_diarios)")
@@ -582,7 +582,11 @@ try {
   assert.equal((await put(interestWithdrawal)).status, 204);
   await stop();
   await start();
-  const salaryProfile = { ...interestWithdrawal, monthlyNetSalary: 184567 };
+  const salaryProfile = {
+    ...interestWithdrawal,
+    monthlyNetSalary: 184567,
+    salaryPayDay: 31,
+  };
   assert.equal((await put(salaryProfile)).status, 204);
   await stop();
   await start();
@@ -610,6 +614,8 @@ try {
       salaryProfile,
     );
   }
+  for (const salaryPayDay of [0, 32, 1.5, null, "31"])
+    assert.equal((await put({ ...salaryProfile, salaryPayDay })).status, 400);
   await stop();
   const details = {
     ...salaryProfile,

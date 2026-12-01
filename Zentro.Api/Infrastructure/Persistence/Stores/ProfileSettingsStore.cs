@@ -14,6 +14,7 @@ internal static class ProfileSettingsStore
             MortgageYears = row.OptionalInteger("oferta_hipoteca_anos"),
             MortgageBank = row.OptionalText("oferta_hipoteca_banco"),
             MonthlyNetSalary = row.OptionalNumber("salario_neto_mensual_centimos"),
+            SalaryPayDay = row.OptionalInteger("dia_cobro_nomina"),
             Daily = null!,
             Interest = null!,
             Plan = null!,
@@ -59,6 +60,7 @@ internal static class ProfileSettingsStore
             ("efectivo_centimos", profile.Cash), ("oferta_hipoteca_centimos", profile.MortgageOffer),
             ("oferta_hipoteca_anos", profile.MortgageYears), ("oferta_hipoteca_banco", profile.MortgageBank),
             ("salario_neto_mensual_centimos", profile.MonthlyNetSalary),
+            ("dia_cobro_nomina", profile.SalaryPayDay),
             ("actualizado_el", DateTimeOffset.UtcNow.ToString("O")));
         session.Insert("saldo_diario", ("perfil_id", 1), ("saldo_inicial_centimos", profile.Daily.Opening), ("fecha_saldo", profile.Daily.AsOf));
         session.Insert("saldo_intereses", ("perfil_id", 1), ("saldo_inicial_centimos", profile.Interest.Opening), ("fecha_saldo", profile.Interest.AsOf));

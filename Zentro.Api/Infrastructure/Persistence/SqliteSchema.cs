@@ -8,7 +8,7 @@ namespace Zentro.Api.Infrastructure.Persistence;
 /// <summary>Migraciones de estructura, independientes de la versión del contrato HTTP.</summary>
 public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileValidator validator)
 {
-    private const int CurrentVersion = 10;
+    private const int CurrentVersion = 11;
     private static readonly JsonSerializerOptions ComparisonOptions = new(JsonSerializerDefaults.Web);
 
     public void Initialize()
@@ -83,7 +83,11 @@ public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileVa
             {
                 ApplyDebtAndMortgageDetails(upgradeSession);
             }
-            ApplySettledInternalDebt(upgradeSession);
+            if (version < 10)
+            {
+                ApplySettledInternalDebt(upgradeSession);
+            }
+            ApplySalaryPayDay(upgradeSession);
             upgradeSession.Execute($"PRAGMA user_version={CurrentVersion}");
             upgrade.Commit();
             return;
@@ -115,6 +119,7 @@ public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileVa
         ApplyMonthlySalary(session);
         ApplyDebtAndMortgageDetails(session);
         ApplySettledInternalDebt(session);
+        ApplySalaryPayDay(session);
         if (profile is not null)
         {
             ProfileRepository.WriteSnapshot(session, profile);
@@ -128,6 +133,14 @@ public sealed class SqliteSchema(SqliteConnectionFactory connections, IProfileVa
         LegacyProfileReader.DropTables(session, tables);
         session.Execute($"PRAGMA user_version={CurrentVersion}");
         transaction.Commit();
+    }
+
+    private static void ApplySalaryPayDay(SqliteSession session)
+    {
+        using var resource = typeof(SqliteSchema).Assembly.GetManifestResourceStream("Zentro.Api.Infrastructure.Persistence.Schema.011_dia_cobro_nomina.sql")
+            ?? throw new InvalidOperationException("No se encuentra la migración del día de cobro de la nómina.");
+        using var sql = new StreamReader(resource);
+        session.Execute(sql.ReadToEnd());
     }
 
     private static void ApplySettledInternalDebt(SqliteSession session)

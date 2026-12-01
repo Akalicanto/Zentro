@@ -58,6 +58,7 @@ export default function SettingsPanel({
 }: Props) {
   const importInput = useRef<HTMLInputElement>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [payDayError, setPayDayError] = useState("");
   if (resetOpen)
     return (
       <ResetProfileDialog
@@ -168,6 +169,54 @@ export default function SettingsPanel({
           </div>
         </section>
         <SalaryReference data={data} onSave={saveProfile} />
+        <section
+          className="settings-section"
+          aria-labelledby="salary-pay-day-title"
+        >
+          <h3 id="salary-pay-day-title">Día de cobro</h3>
+          <label>
+            <span className="settings-intro">Día de cobro de la nómina</span>{" "}
+            <select
+              value={data.salaryPayDay ?? 31}
+              onChange={(event) => {
+                setPayDayError("");
+                try {
+                  if (
+                    !saveProfile({
+                      ...data,
+                      salaryPayDay: Number(event.target.value),
+                    })
+                  )
+                    setPayDayError("No se pudo guardar el día de cobro.");
+                } catch (error) {
+                  setPayDayError(
+                    error instanceof Error
+                      ? error.message
+                      : "No se pudo guardar el día de cobro.",
+                  );
+                }
+              }}
+            >
+              <option value={31}>Último día del mes</option>
+              {Array.from({ length: 30 }, (_, index) => index + 1).map(
+                (day) => (
+                  <option key={day} value={day}>
+                    Día {day}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+          <p className="settings-intro">
+            Hasta que llegue el día de cobro, el prompt toma como referencia el
+            mes anterior. En meses más cortos, se usa el último día disponible.
+          </p>
+          {payDayError && (
+            <p className="error" role="alert">
+              {payDayError}
+            </p>
+          )}
+        </section>
         <section
           className="settings-section settings-plan"
           aria-labelledby="settings-plan-title"
