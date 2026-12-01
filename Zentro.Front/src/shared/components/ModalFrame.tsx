@@ -16,6 +16,7 @@ export default function ModalFrame({
   onClose: () => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
+  const backdropClick = useRef(false);
   const opener = useRef(document.activeElement as HTMLElement | null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -84,6 +85,24 @@ export default function ModalFrame({
       exit={{ opacity: 0 }}
       transition={motionSettings.modal}
       className={`app modal-backdrop${dark ? " dark" : ""}`}
+      onPointerDown={(event) => {
+        backdropClick.current =
+          event.isPrimary &&
+          event.button === 0 &&
+          event.target === event.currentTarget;
+      }}
+      onPointerUp={(event) => {
+        backdropClick.current &&= event.target === event.currentTarget;
+      }}
+      onPointerCancel={() => {
+        backdropClick.current = false;
+      }}
+      onClick={(event) => {
+        const dismiss =
+          backdropClick.current && event.target === event.currentTarget;
+        backdropClick.current = false;
+        if (dismiss) close.current();
+      }}
     >
       {children}
     </m.div>,

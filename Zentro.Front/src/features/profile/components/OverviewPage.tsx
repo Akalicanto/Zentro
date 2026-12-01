@@ -1,5 +1,6 @@
 import PageHeading from "../../../shared/components/PageHeading.tsx";
 import SalaryReference from "./SalaryReference.tsx";
+import FinancialPromptPanel from "./FinancialPromptPanel.tsx";
 import { Surface, Button } from "../../../shared/ui/index.tsx";
 import {
   type Profile,
@@ -249,6 +250,7 @@ export default function OverviewPage({
       </div>
       <DebtPaymentWatch debts={data.debts ?? []} onSelect={selectDebt} />
       <MonthlyPlanning data={data} />
+      <FinancialPromptPanel profile={data} />
       <div className="cards two">
         <Surface component="section" className="panel">
           <h3>Ahorro por trabajo</h3>

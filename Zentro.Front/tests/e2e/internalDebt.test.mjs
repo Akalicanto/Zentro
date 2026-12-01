@@ -173,10 +173,23 @@ try {
   await page
     .getByRole("button", { name: "Borrar Viaje editado", exact: true })
     .click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Cancelar" })
-    .click();
+  const deleteDialog = page.getByRole("dialog");
+  const title = deleteDialog.getByRole("heading", {
+    name: "Borrar deuda interna",
+  });
+  await title.click();
+  await expect(deleteDialog).toBeVisible();
+  const bounds = await title.boundingBox();
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(4, 4);
+  await page.mouse.up();
+  await expect(deleteDialog).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(deleteDialog).toHaveCount(0);
   assert.equal(await page.locator(".debt-table-panel tbody tr").count(), 1);
   await page
     .getByRole("button", { name: "Borrar Viaje editado", exact: true })

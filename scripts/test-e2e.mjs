@@ -60,6 +60,7 @@ try {
     ? selected
     : [
         "tests/e2e/profile.test.mjs",
+        "tests/e2e/financialPrompt.test.mjs",
         "tests/e2e/internalDebt.test.mjs",
         "tests/e2e/debtDueDates.test.mjs",
         "tests/e2e/pageHeadings.test.mjs",
