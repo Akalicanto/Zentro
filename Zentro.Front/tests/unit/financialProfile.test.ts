@@ -391,6 +391,8 @@ test("Retirar ahorro aumenta deuda y conserva la aportación aún pendiente", ()
   assert.equal(wealthTotals(next).work, 45000);
   assert.equal(debtTotals(next).pending, 11000);
   assert.equal(monthSeries(next, "savings").at(-1)?.planned, 10000);
+  assert.equal(monthSeries(next, "savings").at(-1)?.plannedRemaining, 15000);
+  assert.equal(monthSeries(next, "savings").at(-1)?.projected, 60000);
   assert.equal(next.savings.at(-1)?.actual, null);
   const interest = withdrawSavings(
     p,
@@ -419,6 +421,7 @@ test("Una aportación realizada mantiene la reposición pendiente del mismo mes"
   p.plan.horizon = currentMonth();
   p = setMonthlyActual(p, "savings", currentMonth(), 12000, 12000);
   assert.equal(monthSeries(p, "savings").at(-1)?.plannedRepayment, 3000);
+  assert.equal(monthSeries(p, "savings").at(-1)?.plannedRemaining, 3000);
   assert.equal(monthSeries(p, "savings").at(-1)?.projected, 65000);
   const next = withdrawSavings(p, 1000, "Corrección", today(), "work");
   const cancelled = cancelWithdrawal(next, next.internalDebt.items.at(-1)!.id);

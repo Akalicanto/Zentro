@@ -316,7 +316,9 @@ export default function InternalDebtPage({ data, open, save }: Props) {
                       />
                     </span>
                   </td>
-                  <td className="forecast-total">{euro(row.planned ?? 0)}</td>
+                  <td className="forecast-total">
+                    {euro((row.plannedBase ?? 0) + row.plannedRepayment)}
+                  </td>
                 </tr>
               ))}
             </tbody>

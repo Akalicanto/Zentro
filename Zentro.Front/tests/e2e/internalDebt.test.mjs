@@ -12,6 +12,18 @@ const previousMonth = addMonth(thisMonth, -1);
 state.plan.start = previousMonth;
 state.plan.horizon = addMonth(thisMonth, 4);
 state.internalDebt.schedule.push({ month: previousMonth, amount: 8000 });
+state.savings = [
+  ...state.savings.filter((row) => row.month !== thisMonth),
+  {
+    month: thisMonth,
+    goal: state.plan.saving,
+    actual: null,
+    repayment: 0,
+    withdrawal: 1500,
+    settledWithdrawal: 1500,
+    approximation: null,
+  },
+];
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({
@@ -84,6 +96,10 @@ try {
     interestAction.x + interestAction.width >
       interestCard.x + interestCard.width - 30,
   );
+  const historyCurrentMonth = page.locator('tr[aria-current="date"]');
+  await expect(
+    historyCurrentMonth.locator(".history-forecast-value").first(),
+  ).toContainText(/120,00/);
   await page.getByRole("tab", { name: "Deuda interna" }).click();
   assert.equal(
     await page.getByRole("heading", { name: "Pagos realizados" }).count(),
@@ -124,11 +140,13 @@ try {
       exact: true,
     }),
   ).toHaveText(/30,00/);
+  await expect(firstMonth.locator(".forecast-total")).toHaveText(/150,00/);
   const scheduleLabel = await firstMonth
     .locator(".inline-edit-value")
     .getAttribute("aria-label");
   await setCell(page, scheduleLabel, "25");
   assert.ok((await firstMonth.innerText()).includes("25,00"));
+  await expect(firstMonth.locator(".forecast-total")).toHaveText(/145,00/);
   await setCell(page, scheduleLabel, "0");
   await expect(
     page.getByRole("button", { name: scheduleLabel, exact: true }),

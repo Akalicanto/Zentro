@@ -68,6 +68,7 @@ export function monthSeries(
       planned: hasPending
         ? base + row.repayment + repayment - row.withdrawal
         : null,
+      plannedRemaining: hasPending ? (recorded ? 0 : base) + repayment : null,
       plannedBase: inPlan ? base : null,
       plannedRepayment: repayment,
       accumulated: recorded || row.repayment || row.withdrawal ? actual : null,

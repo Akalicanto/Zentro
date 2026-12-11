@@ -274,7 +274,9 @@ export default function MonthlyHistory({
                       />
                     </td>
                     <td className="history-forecast-value">
-                      {row.planned === null ? "—" : euro(row.planned)}
+                      {row.plannedRemaining === null
+                        ? "—"
+                        : euro(row.plannedRemaining)}
                       {row.plannedRepayment > 0 && (
                         <small>
                           Incluye {euro(row.plannedRepayment)} de reposición
@@ -298,7 +300,7 @@ export default function MonthlyHistory({
         >
           Vacío significa sin registrar. Los ceros y negativos se conservan.
           {saving
-            ? " Las previsiones se recalculan con la deuda pendiente y nunca cuentan como dinero ahorrado."
+            ? " Previsto muestra la aportación base que falta por registrar más la reposición pendiente. El acumulado previsto incorpora esas cantidades al saldo, que ya recoge las retiradas y las reposiciones registradas."
             : " Las previsiones siguen el plan mensual y nunca cuentan como capital ya invertido. No se incluye rentabilidad variable."}
         </PanelInfo>
       </section>
